@@ -3,7 +3,7 @@
 Book chapter 38: Semantic Memory, Vector Databases and Knowledge Retrieval. A standalone platform component that chooses an embedding provider from configuration, stores and searches vectors in PostgreSQL with pgvector (cosine distance), and refuses any vector whose dimension does not match.
 
 - **PRD:** [PRD-CH38-EMBEDDINGS-VECTOR.md](../../../PRDs/PRD-CH38-EMBEDDINGS-VECTOR.md)
-- **Ports:** API `19038`, Postgres (pgvector) `25038`
+- **Ports:** UI `18038`, API `19038`, Postgres (pgvector) `25038`
 - **Managed embeddings:** Amazon Bedrock only (Titan Text Embeddings V2). No Azure services.
 - **Offline default:** `offline` provider, a deterministic blake2b feature-hash embedder. It is lexical, not a neural model, and the API says so.
 
@@ -25,11 +25,38 @@ Full diagrams (not rendered, syntax checked by eye): [docs/architecture.md](docs
 
 ```bash
 docker compose up --build
+# React UI:    http://localhost:18038
 # Swagger UI:  http://localhost:19038/docs
 # OpenAPI:     http://localhost:19038/openapi.json
 ```
 
-The compose stack runs the API and `pgvector/pgvector:pg16` (host port 25038). The database password is a local-only demo value.
+The compose stack runs three services: `postgres` (`pgvector/pgvector:pg16`, host port 25038), `api` (host port 19038) and `ui` (host port 18038, built from `ui/`). The UI waits for the API to be healthy. The database password is a local-only demo value.
+
+## UI
+
+The React UI (`ui/`, Vite + React 18 + TypeScript) runs on port **18038**. Its dev and preview servers forward `/api/*` to the API with the `/api` prefix removed, and forward `/openapi.json` and `/docs` directly. Run it on its own with `cd ui && npm ci && npm run dev` (dev server on 18038; set `API_PROXY_TARGET` to the API, default `http://localhost:19038`).
+
+Left menu, in order:
+
+- **Overview**: provider in use, model, dimensions and store as status cards; an animated pipeline diagram; and an embed form. Enter a text and the UI calls `POST /v1/embed`, then shows the vector summary (norm, non-zero count, energy by slice, first components) and the provider. The provider is `offline` unless `EMBED_EMBEDDING_PROVIDER` is changed.
+- **API reference**: every operation in `/openapi.json` with method, path, summary, tags, request and response models, and a link to Swagger (`/docs`).
+- **Knowledge Base**: **Term glossary** (17 terms, each with where it appears in the code), **About this Project** (purpose, PRD link, implemented items, the README "Not exercised" list, and the PRD acceptance criteria with status), **Tools & Frameworks** (name, version and role, from `pyproject.toml`, `ui/package-lock.json` and the Dockerfiles), and **Code explainer** (file by file with excerpts, and the request flows).
+- **Check My Understanding** (bottom of the left menu): 9 multiple-choice questions, four options each, one correct answer, with explanations.
+
+UI tests run offline with Vitest and no backend: `cd ui && npm test` (see the count below). `npm run build` runs the type check and the production build.
+
+## Screenshots
+
+Captured from the running compose stack (Chrome headless, 1400 by 1000):
+
+![Overview](docs/screenshots/ui-overview.png)
+![API reference](docs/screenshots/ui-api-reference.png)
+![Term glossary](docs/screenshots/ui-knowledge-glossary.png)
+![About this Project](docs/screenshots/ui-knowledge-about.png)
+![Tools & Frameworks](docs/screenshots/ui-knowledge-tools.png)
+![Code explainer](docs/screenshots/ui-knowledge-code.png)
+![Check My Understanding](docs/screenshots/ui-check-my-understanding.png)
+![Swagger UI](docs/screenshots/swagger.png)
 
 ## Run the unit tests (no Docker, no AWS)
 
@@ -61,10 +88,19 @@ Every `/v1/*` route requires the `X-Account-Id` header, set by the gateway. Erro
 | GET | `/health/live` | Liveness | 200 |
 | GET | `/health/ready` | Readiness, provider and store | 200 |
 | GET | `/v1/meta/provider` | Provider, model, dimensions, deterministic flag | 200 |
+| POST | `/v1/embed` | Embed one text (masked first) and return a summary of the vector; nothing is stored | 200 |
 | POST | `/v1/documents` | Mask, embed and store up to 200 documents | 201 |
 | GET | `/v1/documents/count` | Stored vectors for the account | 200 |
 | POST | `/v1/search` | Nearest documents by cosine distance (`k` 1 to 20) | 200 |
 | POST | `/v1/answers` | Answer from the closest document, or refuse | 200 |
+
+Example embed call (the response shows the provider in use):
+
+```bash
+curl -s -X POST http://localhost:19038/v1/embed \
+  -H "X-Account-Id: ACC-DEMO-0001" -H "Content-Type: application/json" \
+  -d '{"text":"Meal allowance on travel"}'
+```
 
 Error codes: `unauthenticated` (401), `invalid_input` (422), `dimension_mismatch` (422), `embedding_failed` (502, provider failure is never reported as success).
 
@@ -91,7 +127,7 @@ curl -s -X POST http://localhost:19038/v1/search \
 
 ## Tests
 
-53 unit tests in `tests/unit/`, run offline. Measured: **53 passed, 94% line coverage of `app/`** (`pytest -q tests/unit --cov=app`). Lines not covered are the `PgVectorStore` methods and the uncovered `Settings` branch (they need the compose database), and a few `main.py` and `mcp_server.py` start-up branches.
+59 unit tests in `tests/unit/`, run offline. Measured: **59 passed, 94% line coverage of `app/`** (`pytest -q tests/unit --cov=app`). UI tests: `cd ui && npm test` (41 Vitest tests, offline, no backend); `npm run build` passes. Lines not covered are the `PgVectorStore` methods and the uncovered `Settings` branch (they need the compose database), and a few `main.py` and `mcp_server.py` start-up branches.
 
 Acceptance criteria covered by named tests:
 
@@ -164,5 +200,8 @@ app/
   seed.py         synthetic demo documents
   main.py         FastAPI app
 tests/unit/       offline tests
-docs/             Mermaid architecture and flow docs
+ui/               React UI (Vite, Vitest), port 18038
+docs/             Mermaid architecture and flow docs, screenshots
 ```
+
+**Compose verification (31 Dec 2026):** `docker compose up --build` started the API and PostgreSQL containers, and `GET http://localhost:19038/health/live` returned HTTP 200. Statements elsewhere in this README that say the stack was not run describe the original build pass; this check ran afterwards.

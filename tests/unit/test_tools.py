@@ -5,6 +5,8 @@ from app.seed import DEMO_ACCOUNT, DEMO_DOCS
 from app.store import DimensionMismatch, MemoryVectorStore
 from app.llm import OfflineHashEmbedder
 
+DIMS = 256
+
 
 class RecordingEmbedder(OfflineHashEmbedder):
     def __init__(self, dims=256):
@@ -85,3 +87,31 @@ def test_demo_documents_are_synthetic_and_seed_is_idempotent(store, embedder):
     seed(store, embedder)
     seed(store, embedder)
     assert store.count(DEMO_ACCOUNT) == len(DEMO_DOCS)
+
+
+def test_embed_text_summarises_without_storing(embedder, store):
+    from app.tools import embed_text
+
+    out = embed_text(embedder, DIMS, "Visitor badges expire after one day.")
+    assert out["provider"] == "offline" and out["dimensions"] == DIMS
+    assert len(out["buckets"]) == 16 and abs(sum(out["buckets"]) - out["norm"] ** 2) < 1e-3
+    assert out["masked_text"] == "Visitor badges expire after one day."
+    assert store.count("ACC-TEST-1") == 0
+
+
+def test_embed_text_is_deterministic(embedder):
+    from app.tools import embed_text
+
+    a = embed_text(embedder, DIMS, "same text")
+    b = embed_text(embedder, DIMS, "same text")
+    assert a == b
+
+
+def test_embed_text_rejects_wrong_dimensions(embedder):
+    from app.tools import embed_text
+
+    import pytest
+    from app.store import DimensionMismatch
+
+    with pytest.raises(DimensionMismatch):
+        embed_text(embedder, DIMS + 1, "text")

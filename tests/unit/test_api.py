@@ -109,3 +109,24 @@ def test_openapi_documents_every_route_with_summary_and_tags(client):
 
 def test_swagger_ui_is_served(client):
     assert client.get("/docs").status_code == 200
+
+
+def test_embed_returns_vector_summary_and_provider(client):
+    r = client.post("/v1/embed", headers=ACC, json={"text": "Meal allowance during travel is capped at 75 USD per day."})
+    assert r.status_code == 200
+    body = r.json()
+    assert body["provider"] == "offline" and body["model"] == "offline-hash-v1" and body["deterministic"] is True
+    assert body["dimensions"] == DIMS and abs(body["norm"] - 1.0) < 1e-4
+    assert len(body["head"]) == 8 and len(body["buckets"]) == 16
+    assert body["nonzero"] > 0
+
+
+def test_embed_masks_personal_data_before_embedding(client):
+    body = client.post("/v1/embed", headers=ACC, json={"text": "Mail jane@example.test about it"}).json()
+    assert "jane@example.test" not in body["masked_text"] and "[email]" in body["masked_text"]
+
+
+def test_embed_requires_account_header_and_text(client):
+    assert client.post("/v1/embed", json={"text": "x"}).status_code == 401
+    r = client.post("/v1/embed", headers=ACC, json={"text": ""})
+    assert r.status_code == 422 and r.json()["code"] == "invalid_input"

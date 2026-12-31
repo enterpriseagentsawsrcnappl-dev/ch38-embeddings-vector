@@ -1,0 +1,106 @@
+/* Project-specific infographics. Motion is CSS only and is switched off by prefers-reduced-motion. */
+
+.status-grid, .summary-grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); margin-bottom: 16px; }
+.status-card {
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+  padding: 14px 16px; box-shadow: var(--shadow); position: relative; overflow: hidden;
+  animation: card-in 0.5s ease both; transition: transform 0.2s ease, border-color 0.2s ease;
+}
+.status-card:hover { transform: translateY(-2px); }
+.status-card::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--accent); }
+.status-good::before { background: var(--good); }
+.status-warn::before { background: var(--warn); }
+.status-label { margin: 0; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-muted); }
+.status-value { margin: 4px 0; font-size: 1.25rem; font-weight: 700; font-family: var(--mono); overflow-wrap: anywhere; }
+.status-hint { margin: 0; }
+
+.pipeline-svg { width: 100%; height: auto; display: block; }
+.pipeline-link { stroke: var(--border); stroke-width: 3; stroke-dasharray: 6 6; animation: dash 1.2s linear infinite; }
+.pipeline-dot { fill: var(--accent); filter: drop-shadow(0 0 6px var(--accent)); }
+.pipeline-box { fill: var(--surface-2); stroke: var(--border); stroke-width: 1.5; transition: fill 0.3s ease, stroke 0.3s ease; }
+.pipeline-node { animation: card-in 0.5s ease both; }
+.pipeline-node-active .pipeline-box { fill: color-mix(in srgb, var(--accent) 25%, var(--surface-2)); stroke: var(--accent); }
+.pipeline-label { fill: var(--text); font-size: 15px; font-weight: 700; }
+.pipeline-sub { fill: var(--text-muted); font-size: 11px; }
+
+.bucket-chart { display: flex; align-items: flex-end; gap: 4px; height: 140px; padding: 8px; border-radius: 10px; background: var(--surface-2); }
+.bucket-col { flex: 1; height: 100%; display: flex; align-items: flex-end; }
+.bucket-bar {
+  width: 100%; min-height: 2px; border-radius: 4px 4px 0 0;
+  background: linear-gradient(180deg, var(--accent-2), var(--accent));
+  transform-origin: bottom; animation: grow-up 0.6s ease both; transition: height 0.4s ease;
+}
+.summary-split { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); margin-top: 12px; }
+
+.component-bars { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.component-row { display: grid; grid-template-columns: 40px 1fr 80px; align-items: center; gap: 8px; font-family: var(--mono); font-size: 0.8rem; }
+.component-track { position: relative; height: 10px; background: var(--surface-2); border-radius: 999px; overflow: hidden; }
+.component-track::after { content: ''; position: absolute; left: 50%; top: 0; bottom: 0; width: 1px; background: var(--border); }
+.component-fill { position: absolute; top: 0; bottom: 0; border-radius: 999px; transition: width 0.5s ease; }
+.component-pos { background: var(--good); }
+.component-neg { background: var(--bad); }
+.component-value { text-align: right; color: var(--text-muted); }
+
+.embed-form { display: grid; gap: 12px; }
+.embed-form textarea {
+  width: 100%; min-height: 84px; padding: 10px 12px; border-radius: 10px; font: inherit;
+  background: var(--surface-2); color: var(--text); border: 1px solid var(--border); resize: vertical;
+}
+.embed-result { margin-top: 16px; animation: card-in 0.45s ease both; }
+.route-chips { list-style: none; padding: 0; margin: 0; display: flex; gap: 8px; flex-wrap: wrap; }
+.route-chips li code { padding: 4px 10px; border-radius: 999px; background: var(--surface-3); border: 1px solid var(--border); }
+
+.term-grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+.term-card { animation: card-in 0.45s ease both; margin-bottom: 0; }
+.term-card h2 { font-size: 1.02rem; }
+.term-card .where { margin: 8px 0 0; }
+.tool-grid .tool-card { animation: card-in 0.45s ease both; }
+
+.check-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+.check-list li { display: flex; gap: 10px; align-items: flex-start; }
+.check-list .tick { color: var(--good); font-weight: 700; min-width: 1em; }
+.check-list.cross .tick { color: var(--warn); }
+.table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+.table th, .table td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
+.table th { color: var(--text-muted); font-weight: 600; }
+
+.op-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
+.op-card { border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; background: var(--surface-2); animation: card-in 0.4s ease both; }
+.op-head { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.op-path { font-size: 0.95rem; overflow-wrap: anywhere; }
+.op-summary { margin: 6px 0; }
+.op-meta { display: grid; grid-template-columns: max-content 1fr; gap: 2px 12px; margin: 0; font-size: 0.85rem; }
+.op-meta dt { color: var(--text-muted); }
+.op-meta dd { margin: 0; font-family: var(--mono); }
+.method { font-family: var(--mono); font-size: 0.75rem; font-weight: 700; padding: 3px 8px; border-radius: 6px; color: #0b1020; min-width: 56px; text-align: center; }
+.method-get { background: var(--info); }
+.method-post { background: var(--good); }
+.method-put, .method-patch { background: var(--warn); }
+.method-delete { background: var(--bad); }
+
+.file-list { display: grid; gap: 14px; }
+.file-list .card { animation: card-in 0.4s ease both; }
+.flow-steps { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
+.flow-step { display: flex; gap: 12px; align-items: flex-start; animation: card-in 0.45s ease both; }
+.flow-index {
+  width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; flex: none;
+  background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: #fff; font-weight: 700;
+}
+.flow-step p { margin: 2px 0 0; }
+
+@keyframes grow-up { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  .pipeline-link { animation: none; }
+  .pipeline-dot { display: none; }
+}
+
+.option-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+.term-card p, .term-card code, .tool-card p, .file-list code, .card code { overflow-wrap: anywhere; word-break: break-word; }
+.where code { white-space: normal; }

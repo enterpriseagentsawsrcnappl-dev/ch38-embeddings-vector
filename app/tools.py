@@ -7,6 +7,7 @@ Text is masked before it is embedded or stored, so raw personal data never reach
 
 from __future__ import annotations
 
+import math
 import re
 from typing import Any
 
@@ -66,6 +67,28 @@ def index_documents(
     ]
     written = store.upsert(rows)
     return {"indexed": written, "provider": embedder.provider, "model": embedder.model_name}
+
+
+def embed_text(embedder: Embedder, dimensions: int, text: str, buckets: int = 16) -> dict[str, Any]:
+    """Embed one text (masked first) and return a summary of the vector. Nothing is stored."""
+    masked = mask(text)
+    vector = embedder.embed_query(masked)
+    check_dimensions(vector, dimensions)
+    size = len(vector) // buckets
+    bins = [round(sum(v * v for v in vector[i * size:(i + 1) * size]), 6) for i in range(buckets)]
+    return {
+        "masked_text": masked,
+        "provider": embedder.provider,
+        "model": embedder.model_name,
+        "dimensions": dimensions,
+        "deterministic": embedder.provider == "offline",
+        "norm": round(math.sqrt(sum(v * v for v in vector)), 6),
+        "nonzero": sum(1 for v in vector if abs(v) > 1e-12),
+        "min_value": round(min(vector), 6),
+        "max_value": round(max(vector), 6),
+        "head": [round(v, 6) for v in vector[:8]],
+        "buckets": bins,
+    }
 
 
 def search(store: VectorStore, embedder: Embedder, account_id: str, query: str, k: int = 3) -> list[dict[str, Any]]:

@@ -106,6 +106,24 @@ class ProviderOut(BaseModel):
     note: str
 
 
+class EmbedIn(BaseModel):
+    text: str = Field(min_length=1, max_length=2000, examples=["meal allowance on travel"])
+
+
+class EmbedOut(BaseModel):
+    masked_text: str = Field(description="The text after masking; this is what was embedded.")
+    provider: str
+    model: str
+    dimensions: int
+    deterministic: bool
+    norm: float = Field(description="L2 norm of the vector (1.0 for normalised vectors).")
+    nonzero: int = Field(description="Number of non-zero components.")
+    min_value: float
+    max_value: float
+    head: list[float] = Field(description="First eight components, for display.")
+    buckets: list[float] = Field(description="Sum of squares per equal slice of the vector (16 slices).")
+
+
 class CountOut(BaseModel):
     account_id: str
     vectors: int
@@ -174,6 +192,14 @@ def ready() -> dict[str, Any]:
          summary="The configured embedding provider, model and dimensions")
 def provider_meta(embedder: Embedder = Depends(get_embedder), store: VectorStore = Depends(get_store)) -> ProviderOut:
     return ProviderOut(**embed_tools.provider_info(embedder, store.dimensions))
+
+
+@app.post("/v1/embed", response_model=EmbedOut, tags=["embeddings"],
+          summary="Embed one text with the configured provider and return a summary of the vector (nothing is stored)",
+          responses={401: {"model": ErrorOut}, 422: {"model": ErrorOut}, 502: {"model": ErrorOut}})
+def embed_text(body: EmbedIn, account_id: str = Depends(get_account_id),
+               store: VectorStore = Depends(get_store), embedder: Embedder = Depends(get_embedder)) -> EmbedOut:
+    return EmbedOut(**embed_tools.embed_text(embedder, store.dimensions, body.text))
 
 
 @app.post("/v1/documents", response_model=IndexOut, status_code=201, tags=["vectors"],

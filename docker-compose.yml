@@ -1,5 +1,7 @@
-# Local stack: the API plus PostgreSQL 16 with pgvector.
-# Run: docker compose up --build   then open http://localhost:19038/docs
+# Local stack: PostgreSQL 16 with pgvector, the API, and the React UI.
+# Run: docker compose up --build
+#   API and Swagger:  http://localhost:19038/docs
+#   UI:               http://localhost:18038
 # The database password is a local-only demo value. Do not reuse it.
 services:
   postgres:
@@ -25,3 +27,12 @@ services:
       postgres:
         condition: service_healthy
     ports: ["19038:8000"]
+
+  ui:
+    build: ./ui
+    environment:
+      API_PROXY_TARGET: http://api:8000
+    depends_on:
+      api:
+        condition: service_healthy
+    ports: ["18038:18038"]
